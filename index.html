@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forest Chess — Play Chess Online (No Grid, No Mercy)</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail (Chess.com style) -->
+    <aside class="nav-rail" aria-label="Primary Navigation">
+      <div class="nav-brand" id="brandTrigger" title="Forest Chess">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28">
+            <path fill="#81b64c" d="M16 3c-2.6 0-4.7 2.1-4.7 4.7 0 1.6.8 3 2 3.9-.9.6-1.6 1.5-2 2.6h9.4c-.4-1.1-1.1-2-2-2.6 1.2-.9 2-2.3 2-3.9C20.7 5.1 18.6 3 16 3z"/>
+            <path fill="#a3d977" d="M11 15.5c-.5 2.4-1.8 4.9-3.5 6.8-.4.4-.1 1.2.5 1.2h16c.6 0 .9-.8.5-1.2-1.7-1.9-3-4.4-3.5-6.8H11z"/>
+            <rect x="6" y="24.5" width="20" height="3.5" rx="1.2" fill="#5d8c34"/>
+          </svg>
+        </span>
+        <span class="brand-text">Forest<span class="brand-accent">Chess</span></span>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-btn active" data-tab="play" id="navPlay">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <span>Play</span>
+        </button>
+        <button class="nav-btn" data-tab="bots" id="navBots">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>
+          <span>Bots</span>
+        </button>
+        <button class="nav-btn" data-tab="online" id="navOnline">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+          <span>Online</span>
+        </button>
+        <button class="nav-btn" data-tab="moves" id="navMoves">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+          <span>Moves</span>
+        </button>
+      </nav>
+
+      <div class="nav-footer">
+        <button class="nav-btn subtle-btn" id="soundToggleBtn" title="Toggle Sound">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          <span>Sound: On</span>
+        </button>
+        <button class="nav-btn subtle-btn" id="secretCreatorBtn" title="Version">
+          <span class="version-dot" id="creatorDot"></span>
+          <span>v1.0.4</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Board Stage -->
+    <main class="board-stage">
+      <!-- Forest Law Banner (Host decree) -->
+      <div class="forest-law-banner hidden" id="forestLawBanner" role="status">
+        <span class="law-tag">FOREST LAW</span>
+        <span class="law-text" id="forestLawText"></span>
+      </div>
+
+      <div class="board-column">
+        <!-- Top Player Bar (Opponent) -->
+        <div class="player-bar" id="topPlayerBar">
+          <div class="player-info">
+            <div class="player-avatar dark-green-avatar" id="topAvatar">D</div>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <span class="player-name" id="topPlayerName">Opponent</span>
+                <span class="player-rating" id="topPlayerRating"></span>
+              </div>
+              <div class="captured-strip" id="topCaptured"></div>
+            </div>
+          </div>
+          <div class="turn-pill" id="topTurnPill">Waiting</div>
+        </div>
+
+        <!-- Gridless Green Forest Tabletop -->
+        <div class="board-wrapper" id="boardWrapper">
+          <div class="forest-table" id="forestTable">
+            <!-- Subtle organic felt grain & vignette, zero grid squares -->
+            <div class="table-grain"></div>
+            <div class="table-border-ring"></div>
+
+            <!-- Attack / Check Lines SVG Overlay -->
+            <svg class="attack-lines-svg" id="attackLinesSvg" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
+
+            <!-- Pieces Layer -->
+            <div class="pieces-layer" id="piecesLayer"></div>
+
+            <!-- Opponent Live Cursor -->
+            <div class="opponent-cursor hidden" id="opponentCursor">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path fill="#f5c542" stroke="#1b1a18" stroke-width="1.5" d="M4 2l15 10.5-6.5 1.8L9 20.5z"/>
+              </svg>
+              <span class="cursor-label" id="opponentCursorLabel">Opponent</span>
+            </div>
+          </div>
+          <div class="offboard-hint" id="offboardHint">Drop outside board to remove piece</div>
+        </div>
+
+        <!-- Bottom Player Bar (You) -->
+        <div class="player-bar" id="bottomPlayerBar">
+          <div class="player-info">
+            <div class="player-avatar light-green-avatar" id="bottomAvatar">L</div>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <span class="player-name" id="bottomPlayerName">You (Light Green)</span>
+                <span class="player-rating" id="bottomPlayerRating"></span>
+              </div>
+              <div class="captured-strip" id="bottomCaptured"></div>
+            </div>
+          </div>
+          <div class="turn-pill active" id="bottomTurnPill">Your Turn</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar Panel (Chess.com style) -->
+    <aside class="right-panel">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-panel="play">Play</button>
+        <button class="panel-tab" data-panel="bots">Bots</button>
+        <button class="panel-tab" data-panel="online">Online</button>
+        <button class="panel-tab" data-panel="moves">Moves</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- PLAY TAB -->
+        <section class="tab-pane active" id="pane-play">
+          <div class="panel-header-block">
+            <h2>Play Forest Chess</h2>
+            <p class="muted-text">Looks like chess. No grid. Drop pieces anywhere.</p>
+          </div>
+
+          <div class="action-card">
+            <button class="btn-primary btn-lg" id="quickOnlineBtn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+              Play Online with a Friend
+            </button>
+            <button class="btn-secondary btn-lg" id="quickBotsBtn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/></svg>
+              Play vs Bots (5 Levels)
+            </button>
+            <button class="btn-secondary" id="localPassBtn">
+              Pass &amp; Play (Same Screen)
+            </button>
+          </div>
+
+          <div class="controls-row">
+            <button class="btn-ghost" id="toggleLinesBtn" title="Show attack rays from selected/hovered piece">
+              Attack Lines: <strong id="linesStateLabel">On</strong>
+            </button>
+            <button class="btn-ghost" id="flipBoardBtn">Flip Board</button>
+            <button class="btn-ghost" id="resetBoardBtn">Reset Board</button>
+          </div>
+
+          <div class="status-box" id="gameStatusBox">
+            <span class="status-dot online"></span>
+            <span id="gameStatusText">Local sandbox — Light Green to move</span>
+          </div>
+        </section>
+
+        <!-- BOTS TAB -->
+        <section class="tab-pane" id="pane-bots">
+          <div class="panel-header-block">
+            <h2>Play vs. Bots</h2>
+            <p class="muted-text">Bots play standard chess moves mapped onto the forest table.</p>
+          </div>
+
+          <div class="bot-list" id="botList">
+            <button class="bot-card" data-bot="losefish">
+              <div class="bot-avatar bot-1">🐟</div>
+              <div class="bot-info">
+                <div class="bot-title">Losefish <span class="bot-elo">100</span></div>
+                <div class="bot-desc">Super Easy — Actively tries to blunder every piece.</div>
+              </div>
+            </button>
+
+            <button class="bot-card" data-bot="martin">
+              <div class="bot-avatar bot-2">👨</div>
+              <div class="bot-info">
+                <div class="bot-title">Martin <span class="bot-elo">250</span></div>
+                <div class="bot-desc">Easy — Plays random legal moves, spots obvious captures.</div>
+              </div>
+            </button>
+
+            <button class="bot-card" data-bot="oakley">
+              <div class="bot-avatar bot-3">🌳</div>
+              <div class="bot-info">
+                <div class="bot-title">Oakley <span class="bot-elo">900</span></div>
+                <div class="bot-desc">Medium — Looks ahead a move and guards pieces.</div>
+              </div>
+            </button>
+
+            <button class="bot-card" data-bot="sylvan">
+              <div class="bot-avatar bot-4">🦉</div>
+              <div class="bot-info">
+                <div class="bot-title">Sylvan <span class="bot-elo">1500</span></div>
+                <div class="bot-desc">Hard — Solid tactics and positional awareness.</div>
+              </div>
+            </button>
+
+            <button class="bot-card" data-bot="stockleaf">
+              <div class="bot-avatar bot-5">🌿</div>
+              <div class="bot-info">
+                <div class="bot-title">Stockleaf <span class="bot-elo">2400</span></div>
+                <div class="bot-desc">Stockfish Level — Ruthless deep search &amp; tactics.</div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- ONLINE TAB -->
+        <section class="tab-pane" id="pane-online">
+          <div class="panel-header-block">
+            <h2>Online Multiplayer</h2>
+            <p class="muted-text">Free peer-to-peer room via WebRTC. No account needed.</p>
+          </div>
+
+          <div class="online-box">
+            <button class="btn-primary btn-lg" id="createRoomBtn">Create Room (Host)</button>
+
+            <div class="room-share hidden" id="roomShareBox">
+              <label class="field-label">Room Code</label>
+              <div class="copy-row">
+                <input type="text" id="roomCodeDisplay" readonly />
+                <button class="btn-secondary" id="copyCodeBtn">Copy</button>
+              </div>
+              <label class="field-label">Invite Link</label>
+              <div class="copy-row">
+                <input type="text" id="inviteLinkDisplay" readonly />
+                <button class="btn-secondary" id="copyLinkBtn">Copy</button>
+              </div>
+              <p class="muted-text small" id="hostWaitText">Waiting for your friend to join...</p>
+            </div>
+
+            <div class="divider"><span>OR JOIN A FRIEND</span></div>
+
+            <label class="field-label" for="joinCodeInput">Enter Room Code</label>
+            <div class="copy-row">
+              <input type="text" id="joinCodeInput" placeholder="e.g. FOREST-4821" />
+              <button class="btn-primary" id="joinRoomBtn">Join</button>
+            </div>
+
+            <div class="connection-status" id="networkStatus">
+              Not connected
+            </div>
+          </div>
+        </section>
+
+        <!-- MOVES TAB -->
+        <section class="tab-pane" id="pane-moves">
+          <div class="panel-header-block">
+            <h2>Move &amp; Chaos Log</h2>
+          </div>
+          <div class="moves-log" id="movesLog">
+            <div class="log-empty">No moves yet. Pick up a piece and drop it anywhere.</div>
+          </div>
+          <div class="moves-actions">
+            <button class="btn-secondary" id="movesFlipBtn">Flip Board</button>
+            <button class="btn-secondary" id="movesResetBtn">New Game</button>
+            <button class="btn-danger" id="resignBtn">Resign</button>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- Discreet Secret Code Popover (opens when clicking v1.0.4) -->
+  <div class="secret-code-popover hidden" id="secretCodePopover">
+    <div class="secret-code-title">Enter Access Code</div>
+    <div class="copy-row">
+      <input type="password" id="secretCodeInput" placeholder="Code..." autocomplete="off" />
+      <button class="btn-primary" id="secretCodeSubmitBtn">Unlock</button>
+    </div>
+    <div class="secret-code-error hidden" id="secretCodeError">Invalid code</div>
+  </div>
+
+  <!-- Draggable Floating Forest Rulebook (Unlocked by Secret Code) -->
+  <div class="rulebook-window hidden" id="rulebookWindow">
+    <div class="book-spine-header" id="rulebookDragHandle">
+      <div class="book-title-wrap">
+        <span class="book-emblem">📖</span>
+        <span class="book-title">Tome of Forest Law</span>
+      </div>
+      <div class="book-header-controls">
+        <span class="book-page-indicator" id="bookPageIndicator">Page 1 / 4</span>
+        <button class="book-close-btn" id="closeRulebookBtn" title="Close Book">×</button>
+      </div>
+    </div>
+
+    <div class="book-body">
+      <!-- Page 1: Turn & Move Overrides -->
+      <div class="book-page active" data-page="1">
+        <div class="page-heading">I. Turn &amp; Move Overrides</div>
+        <p class="page-flavor">"Because I made the game, your turn is merely a suggestion."</p>
+
+        <label class="book-toggle-row">
+          <input type="checkbox" id="creatorFreeMoveToggle" checked />
+          <span>Illegal Free-Move &amp; Turn Override</span>
+        </label>
+
+        <div class="book-btn-stack">
+          <button class="btn-book" id="forcePassTurnBtn">Force Pass Turn</button>
+          <button class="btn-book" id="undoOpponentBtn">Undo Opponent's Last Move</button>
+        </div>
+      </div>
+
+      <!-- Page 2: Piece Conjuration -->
+      <div class="book-page" data-page="2">
+        <div class="page-heading">II. Piece Conjuration</div>
+        <p class="page-flavor">"The woods provide... whatever piece I happen to need."</p>
+
+        <div class="book-field-group">
+          <div class="book-label">Spawn Piece on Table</div>
+          <div class="spawn-row">
+            <select id="spawnColorSelect">
+              <option value="light">Light Green</option>
+              <option value="dark">Dark Green</option>
+            </select>
+            <select id="spawnTypeSelect">
+              <option value="q">Queen</option>
+              <option value="r">Rook</option>
+              <option value="b">Bishop</option>
+              <option value="n">Knight</option>
+              <option value="p">Pawn</option>
+              <option value="k">King</option>
+            </select>
+            <button class="btn-book" id="spawnPieceBtn">Spawn</button>
+          </div>
+        </div>
+
+        <div class="book-field-group">
+          <div class="book-label">Transform Selected Enemy Piece</div>
+          <div class="copy-row">
+            <select id="transformTypeSelect">
+              <option value="p">Pawn</option>
+              <option value="n">Knight</option>
+              <option value="b">Bishop</option>
+              <option value="r">Rook</option>
+              <option value="q">Queen</option>
+            </select>
+            <button class="btn-book" id="transformPieceBtn">Transform</button>
+          </div>
+        </div>
+
+        <button class="btn-book" id="swapPiecesBtn">Swap Two Pieces (Click 2 on Board)</button>
+      </div>
+
+      <!-- Page 3: Movement Alteration -->
+      <div class="book-page" data-page="3">
+        <div class="page-heading">III. Movement Alteration</div>
+        <p class="page-flavor">"Who decided Bishops move diagonally? Not the Forest."</p>
+
+        <div class="book-field-group">
+          <div class="book-label">Target Opponent Piece Type</div>
+          <select id="alterPieceTypeSelect">
+            <option value="p">Opponent Pawns</option>
+            <option value="r">Opponent Rooks</option>
+            <option value="n">Opponent Knights</option>
+            <option value="b">Opponent Bishops</option>
+            <option value="q">Opponent Queens</option>
+            <option value="k">Opponent King</option>
+          </select>
+        </div>
+
+        <div class="book-field-group">
+          <div class="book-label">Rule Layer</div>
+          <div class="mode-switch-row" id="bookPatternModeSwitch">
+            <button type="button" class="mode-switch-btn active" data-pmode="move">Move Lines</button>
+            <button type="button" class="mode-switch-btn" data-pmode="attack">Attack Lines</button>
+          </div>
+        </div>
+
+        <label class="book-toggle-row">
+          <input type="checkbox" id="togglePatternWindowCheck" />
+          <span>Open Line-Drawing Window</span>
+        </label>
+
+        <label class="book-toggle-row">
+          <input type="checkbox" id="bookHopsToggle" />
+          <span>Hops over pieces</span>
+        </label>
+
+        <button class="btn-book" id="resetPieceRuleBtn">Reset This Piece to Normal</button>
+      </div>
+
+      <!-- Page 4: Forest Laws & Decrees -->
+      <div class="book-page" data-page="4">
+        <div class="page-heading">IV. Forest Laws &amp; Decrees</div>
+        <p class="page-flavor">"It's written in the Tome, therefore it's official."</p>
+
+        <div class="book-field-group">
+          <div class="book-label">Announce "Forest Law" Banner</div>
+          <div class="copy-row">
+            <input type="text" id="forestLawInput" placeholder="e.g. Rooks are allergic to moss" />
+            <button class="btn-book" id="announceLawBtn">Decree</button>
+          </div>
+        </div>
+
+        <button class="btn-book btn-book-win" id="declareVictoryBtn">Declare Forest Victory</button>
+      </div>
+    </div>
+
+    <div class="book-footer">
+      <button class="book-nav-btn" id="bookPrevBtn">◀ Prev Page</button>
+      <div class="book-dots" id="bookDots">
+        <span class="b-dot active" data-page="1"></span>
+        <span class="b-dot" data-page="2"></span>
+        <span class="b-dot" data-page="3"></span>
+        <span class="b-dot" data-page="4"></span>
+      </div>
+      <button class="book-nav-btn" id="bookNextBtn">Next Page ▶</button>
+    </div>
+  </div>
+
+  <!-- Side-of-Board Movement Pattern Drawing Window -->
+  <div class="pattern-window hidden" id="patternDrawerWindow">
+    <div class="pattern-header" id="patternDragHandle">
+      <span id="patternWindowTitle">Draw Move: Opponent Pawn</span>
+      <button class="book-close-btn" id="closePatternBtn">×</button>
+    </div>
+    <div class="mode-switch-row dark-switch" id="windowPatternModeSwitch">
+      <button type="button" class="mode-switch-btn active" data-pmode="move">Move (Gold)</button>
+      <button type="button" class="mode-switch-btn" data-pmode="attack">Attack (Red)</button>
+    </div>
+    <p class="pattern-hint" id="patternHintText">Click &amp; drag from the center to draw how this piece moves.</p>
+    <div class="pattern-canvas-wrap">
+      <canvas id="patternCanvas" width="240" height="240"></canvas>
+    </div>
+    <label class="book-toggle-row pattern-hop-row">
+      <input type="checkbox" id="patternHopsToggle" />
+      <span>Hops over pieces</span>
+    </label>
+    <div class="pattern-actions">
+      <button class="btn-secondary" id="clearPatternBtn">Clear</button>
+      <button class="btn-secondary" id="resetPatternBtn">Normal</button>
+      <button class="btn-primary" id="applyPatternBtn">Apply</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal (Chess.com style) -->
+  <div class="modal-backdrop hidden" id="victoryModal">
+    <div class="modal-card">
+      <div class="modal-top" id="victoryModalTop">
+        <h2 id="victoryTitle">Light Green Won!</h2>
+        <p id="victoryReason">by Forest Law</p>
+      </div>
+      <div class="modal-body">
+        <button class="btn-primary btn-lg" id="rematchBtn">New Game</button>
+        <button class="btn-secondary" id="closeModalBtn">Review Board</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/pieces.js"></script>
+  <script src="js/chess-engine.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
